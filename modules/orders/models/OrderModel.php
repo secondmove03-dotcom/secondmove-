@@ -1,8 +1,12 @@
+
 <?php
 /**
  * Prompt AI:
- * Implementasikan transaksi pembelian COD SecondMove menggunakan PDO,
- * validasi produk, transaksi database, dan penguncian stok produk.
+ * Pertahankan struktur dan fungsi OrderModel SecondMove.
+ * Perbaiki transaksi pembelian COD agar produk yang berhasil
+ * dipesan otomatis berubah menjadi sold dalam transaksi PDO yang sama.
+ * Pertahankan penguncian produk, validasi, daftar pesanan,
+ * statistik pesanan, dan detail pesanan.
  */
 
 class OrderModel
@@ -122,6 +126,26 @@ class OrderModel
                 'unit_price' => $price
             ]);
 
+            // Tandai produk sebagai terjual setelah pesanan berhasil dibuat.
+            // Kondisi available mencegah perubahan status yang tidak sesuai.
+            $updateProduct = $this->db->prepare("
+                UPDATE products
+                SET product_status = 'sold'
+                WHERE product_id = :product_id
+                  AND product_status = 'available'
+            ");
+
+            $updateProduct->execute([
+                'product_id' => $productId
+            ]);
+
+            if ($updateProduct->rowCount() !== 1) {
+                throw new RuntimeException(
+                    'Produk sudah dipesan pengguna lain. Silakan pilih produk lain.'
+                );
+            }
+
+            // Simpan seluruh perubahan secara bersamaan.
             $this->db->commit();
 
             return $orderId;
