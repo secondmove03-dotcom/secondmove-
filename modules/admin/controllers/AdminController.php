@@ -4,9 +4,11 @@
  * SECONDMOVE - ADMIN CONTROLLER
  *
  * Prompt AI:
- * Perbaiki controller Admin SecondMove agar dashboard, manajemen
- * pengguna, dan manajemen produk terhubung dengan database MySQL.
+ * Perbaiki dan kembangkan controller Admin SecondMove agar dashboard,
+ * manajemen pengguna, dan manajemen produk terhubung dengan database MySQL.
  * Data produk mengambil kategori, penjual, dan gambar produk.
+ * Dashboard menghitung rekap product_reports dan menampilkan aktivitas
+ * terbaru berdasarkan tabel users, products, dan orders.
  */
 
 class AdminController
@@ -56,6 +58,7 @@ class AdminController
         $totalReports = 0;
         $activities = [];
 
+        // Menghitung total pengguna.
         try {
             $totalUsers = (int) $this->db
                 ->query("SELECT COUNT(*) FROM users")
@@ -64,6 +67,7 @@ class AdminController
             error_log('Admin users count: ' . $e->getMessage());
         }
 
+        // Menghitung total produk.
         try {
             $totalProducts = (int) $this->db
                 ->query("SELECT COUNT(*) FROM products")
@@ -72,12 +76,50 @@ class AdminController
             error_log('Admin products count: ' . $e->getMessage());
         }
 
+        // Menghitung jumlah rekap laporan penjualan.
         try {
             $totalReports = (int) $this->db
-                ->query("SELECT COUNT(*) FROM reports")
+                ->query("SELECT COUNT(*) FROM product_reports")
                 ->fetchColumn();
         } catch (PDOException $e) {
             error_log('Admin reports count: ' . $e->getMessage());
+        }
+
+        // Mengambil aktivitas terbaru dari tabel yang tersedia.
+        try {
+            $stmt = $this->db->query(
+                "SELECT *
+                 FROM (
+                    SELECT
+                        CONCAT('Pengguna baru: ', full_name) AS description,
+                        created_at,
+                        'user' AS activity_type
+                    FROM users
+
+                    UNION ALL
+
+                    SELECT
+                        CONCAT('Produk baru: ', product_name) AS description,
+                        created_at,
+                        'product' AS activity_type
+                    FROM products
+
+                    UNION ALL
+
+                    SELECT
+                        CONCAT('Pesanan baru #', order_id) AS description,
+                        ordered_at AS created_at,
+                        'order' AS activity_type
+                    FROM orders
+                 ) AS recent_activities
+                 ORDER BY created_at DESC
+                 LIMIT 8"
+            );
+
+            $activities = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        } catch (PDOException $e) {
+            error_log('Admin activities query: ' . $e->getMessage());
         }
 
         require __DIR__ . '/../views/dashboard.php';
@@ -90,20 +132,28 @@ class AdminController
     {
         $this->requireAdmin();
 
-        $stmt = $this->db->query(
-            "SELECT
-                user_id,
-                full_name,
-                email,
-                whatsapp_number,
-                role,
-                account_status,
-                created_at
-             FROM users
-             ORDER BY created_at DESC"
-        );
+        try {
+            $stmt = $this->db->query(
+                "SELECT
+                    user_id,
+                    full_name,
+                    email,
+                    whatsapp_number,
+                    role,
+                    account_status,
+                    created_at
+                 FROM users
+                 ORDER BY created_at DESC"
+            );
 
-        $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        } catch (PDOException $e) {
+            error_log('Admin users query error: ' . $e->getMessage());
+
+            http_response_code(500);
+            exit('Data pengguna gagal dimuat.');
+        }
 
         require __DIR__ . '/../views/users.php';
     }
