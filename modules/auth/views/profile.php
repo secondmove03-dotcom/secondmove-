@@ -1,4 +1,6 @@
+
 <?php
+$user = $user ?? [];
 $flash = $flash ?? get_flash();
 $errors = $errors ?? [];
 $isAdmin = (($user['role'] ?? '') === 'admin');
@@ -45,7 +47,7 @@ h1{margin:0 0 8px;font-size:25px}.muted{color:#8490a1;font-size:13px;margin:0 0 
 <div class="group"><label for="full_name">Nama lengkap</label><input id="full_name" name="full_name" maxlength="100" required value="<?= e($user['full_name'] ?? '') ?>"></div>
 <div class="group"><label for="email">Email</label><input id="email" type="email" name="email" maxlength="150" required value="<?= e($user['email'] ?? '') ?>"></div>
 <div class="group"><label for="whatsapp_number">Nomor WhatsApp (wajib)</label><input id="whatsapp_number" type="tel" name="whatsapp_number" maxlength="20" required value="<?= e($user['whatsapp_number'] ?? '') ?>"></div>
-<div class="meta">Peran akun: <strong><?= e(strtoupper($user['role'])) ?></strong></div>
+<div class="meta">Peran akun: <strong><?= e(strtoupper($user['role'] ?? 'user')) ?></strong></div>
 <div class="actions"><button class="btn" type="submit">Simpan Perubahan</button><a class="btn secondary" href="<?= e(url('index.php?page=logout')) ?>">Keluar</a></div>
 </form>
 </section>
