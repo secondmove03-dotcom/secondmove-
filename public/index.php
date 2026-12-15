@@ -23,9 +23,20 @@ require_once __DIR__ . '/../app/core/bootstrap.php';
 
 require_once __DIR__ . '/../modules/auth/controllers/AuthController.php';
 require_once __DIR__ . '/../modules/catalog/controllers/CatalogController.php';
+
+// Prompt AI:
+// Integrasikan endpoint JSON katalog produk SecondMove
+// menggunakan ProductModel yang sudah tersedia.
+require_once __DIR__ . '/../modules/catalog/controllers/ProductApiController.php';
+
 require_once __DIR__ . '/../modules/screens/controllers/ScreenController.php';
 require_once __DIR__ . '/../modules/orders/controllers/OrdersController.php';
 require_once __DIR__ . '/../modules/admin/controllers/AdminController.php';
+
+// Prompt AI:
+// Muat controller laporan admin SecondMove untuk menampilkan
+// laporan dan menyediakan fitur export CSV.
+require_once __DIR__ . '/../modules/admin/controllers/ReportController.php';
 
 // ChatController dimuat hanya jika file sudah tersedia.
 $chatControllerPath = __DIR__ . '/../modules/chat/controllers/ChatController.php';
@@ -42,9 +53,15 @@ if (is_file($chatControllerPath)) {
 
 $authController = new AuthController($pdo);
 $catalogController = new CatalogController($pdo);
+$productApiController = new ProductApiController($pdo);
 $screenController = new ScreenController($pdo);
 $ordersController = new OrdersController($pdo);
 $adminController = new AdminController($pdo);
+
+// Prompt AI:
+// Inisialisasi ReportController menggunakan koneksi database
+// PDO yang sama dengan modul admin SecondMove.
+$reportController = new ReportController($pdo);
 
 if (class_exists('ChatController')) {
     $chatController = new ChatController($pdo);
@@ -324,6 +341,16 @@ switch ($page) {
         break;
 
     // ----------------------------------------------
+    // API PRODUK - JSON
+    // ----------------------------------------------
+
+    case 'api-products':
+
+        $productApiController->index();
+
+        break;
+
+    // ----------------------------------------------
     // PESANAN PENGGUNA
     // ----------------------------------------------
 
@@ -452,14 +479,14 @@ switch ($page) {
     // Perbaiki routing menu Manajemen Pengguna Admin SecondMove
     // agar memeriksa hak akses dan memanggil AdminController.
 
-   case 'admin-users':
-case 'admin-user-management':
+    case 'admin-users':
+    case 'admin-user-management':
 
-    $requireAdmin();
+        $requireAdmin();
 
-    $adminController->users();
+        $adminController->users();
 
-    break;
+        break;
 
     // ----------------------------------------------
     // ADMIN: MANAJEMEN PRODUK
@@ -482,8 +509,7 @@ case 'admin-user-management':
 
         $requireAdmin();
 
-        http_response_code(501);
-        echo 'Fitur export CSV Admin belum dibuat.';
+        $reportController->index();
 
         break;
 
@@ -495,8 +521,7 @@ case 'admin-user-management':
 
         $requireAdmin();
 
-        http_response_code(501);
-        echo 'Fitur export CSV Admin belum dibuat.';
+        $reportController->exportCsv();
 
         break;
 
@@ -556,63 +581,54 @@ case 'admin-user-management':
     // KONFIRMASI LOGOUT ADMIN
     // ----------------------------------------------
 
-     // ----------------------------------------------
-// KONFIRMASI LOGOUT ADMIN
-// ----------------------------------------------
+    /**
+     * SECONDMOVE - KONFIRMASI LOGOUT ADMIN
+     *
+     * Prompt AI:
+     * Tampilkan halaman konfirmasi logout sebelum sesi admin dihapus.
+     */
 
-// Prompt AI:
-// Tampilkan konfirmasi logout admin sebelum sesi dihapus.
+    case 'admin-logout-confirm':
 
- 
+        $requireAdmin();
+
+        if (($_GET['confirmed'] ?? '') === '1') {
+
+            // Admin menyetujui logout.
+            $authController->logout();
+
+        } else {
+
+            // Admin baru membuka halaman konfirmasi.
+            $logoutView = __DIR__ . '/../modules/screens/views/admin-logout-confirm.php';
+
+            if (is_file($logoutView) && is_readable($logoutView)) {
+                require $logoutView;
+            } else {
+                http_response_code(500);
+                echo 'File konfirmasi logout tidak ditemukan.';
+            }
+        }
+
+        break;
+
     // ----------------------------------------------
     // HALAMAN TIDAK DITEMUKAN
     // ----------------------------------------------
 
-/**
- * SECONDMOVE - KONFIRMASI LOGOUT ADMIN
- *
- * Prompt AI:
- * Tampilkan halaman konfirmasi logout sebelum sesi admin dihapus.
- */
-
-// Prompt AI:
-    // Tampilkan konfirmasi logout admin dan jalankan logout
-    // hanya setelah admin menekan tombol Ya, Logout.
-case'admin-logout-confirm':
-    $requireAdmin();
-
-    if (($_GET['confirmed'] ?? '') === '1') {
-
-        // Admin menyetujui logout.
-        $authController->logout();
-
-    } else {
-
-        // Admin baru membuka halaman konfirmasi.
-        $logoutView = __DIR__ . '/../modules/screens/views/admin-logout-confirm.php';
-
-        if (is_file($logoutView) && is_readable($logoutView)) {
-            require $logoutView;
-        } else {
-            http_response_code(500);
-            echo 'File konfirmasi logout tidak ditemukan.';
-        }
-    }
-
-    break;
-
     default:
 
-  http_response_code(404);
+        http_response_code(404);
 
-    echo '<h2>404 - Halaman tidak ditemukan.</h2>';
+        echo '<h2>404 - Halaman tidak ditemukan.</h2>';
 
-    echo '<p>Nilai PAGE yang diterima: ' .
-        htmlspecialchars((string) $page, ENT_QUOTES, 'UTF-8') .
-        '</p>';
+        echo '<p>Nilai PAGE yang diterima: ' .
+            htmlspecialchars((string) $page, ENT_QUOTES, 'UTF-8') .
+            '</p>';
 
-    echo '<a href="' . e(url('index.php?page=splash')) . '">';
-    echo 'Kembali ke halaman utama';
-    echo '</a>';
+        echo '<a href="' . e(url('index.php?page=splash')) . '">';
+        echo 'Kembali ke halaman utama';
+        echo '</a>';
 
-    break;}
+        break;
+}
