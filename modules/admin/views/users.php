@@ -4,9 +4,9 @@
  * SECONDMOVE - ADMIN MANAJEMEN PENGGUNA
  *
  * Prompt AI:
- * Buat halaman Manajemen Pengguna SecondMove sesuai prototype,
- * dengan pencarian, tabel pengguna, status akun, detail pengguna,
- * dan pagination menggunakan PHP Native.
+ * Perbaiki halaman Manajemen Pengguna SecondMove agar status akun
+ * active, inactive, dan blocked ditampilkan sesuai database,
+ * tanpa mengubah struktur dan fungsi halaman yang sudah berjalan.
  */
 
 $users = $users ?? [];
@@ -32,12 +32,24 @@ $formatRole = static function ($role): string {
     return 'Pengguna';
 };
 
-$formatStatus = static function ($status): bool {
-    return in_array(
-        strtolower(trim((string) $status)),
-        ['active', 'aktif', '1'],
-        true
-    );
+$formatStatus = static function ($status): string {
+    $status = strtolower(trim((string) $status));
+
+    switch ($status) {
+        case 'active':
+        case 'aktif':
+        case '1':
+            return 'active';
+
+        case 'blocked':
+        case 'diblokir':
+            return 'blocked';
+
+        case 'inactive':
+        case 'nonaktif':
+        default:
+            return 'inactive';
+    }
 };
 ?>
 
@@ -343,6 +355,12 @@ tbody tr:last-child td {
     border: 1px solid #fce4aa;
     background: #fff8e8;
     color: #d97706;
+}
+
+.status.blocked {
+    border: 1px solid #fecaca;
+    background: #fff0f0;
+    color: #dc2626;
 }
 
 /* DETAIL BUTTON */
@@ -652,7 +670,16 @@ tbody tr:last-child td {
 
                                 <?php
                                 $roleLabel = $formatRole($user['role'] ?? '');
-                                $isActive = $formatStatus($user['account_status'] ?? '');
+
+                                $accountStatus = $formatStatus(
+                                    $user['account_status'] ?? ''
+                                );
+
+                                $statusLabel = [
+                                    'active' => 'Aktif',
+                                    'inactive' => 'Nonaktif',
+                                    'blocked' => 'Diblokir'
+                                ][$accountStatus];
 
                                 $name = $user['full_name'] ?? '-';
                                 $email = $user['email'] ?? '-';
@@ -667,7 +694,7 @@ tbody tr:last-child td {
                                     data-email="<?= e($email) ?>"
                                     data-phone="<?= e($phone) ?>"
                                     data-role="<?= e($roleLabel) ?>"
-                                    data-status="<?= $isActive ? 'Aktif' : 'Nonaktif' ?>"
+                                    data-status="<?= e($statusLabel) ?>"
                                     data-created="<?= e($createdAt) ?>"
                                     data-id="<?= e($userId) ?>"
                                 >
@@ -690,8 +717,8 @@ tbody tr:last-child td {
                                     <td><?= e($roleLabel) ?></td>
 
                                     <td>
-                                        <span class="status <?= $isActive ? 'active' : 'inactive' ?>">
-                                            <?= $isActive ? '● Aktif' : '● Nonaktif' ?>
+                                        <span class="status <?= e($accountStatus) ?>">
+                                            ● <?= e($statusLabel) ?>
                                         </span>
                                     </td>
 
