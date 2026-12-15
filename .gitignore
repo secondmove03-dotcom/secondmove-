@@ -1,0 +1,32 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime files
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/uploads/*
+!/storage/uploads/products/
+/storage/uploads/profiles/
+/storage/uploads/products/.gitkeep
+/storage/uploads/profiles/.gitkeep
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local database configuration
+/app/config/database.php
+
+# Temporary and debugging files
+/app/Z
+/public/buat-hash-admin.php
+/public/cek-admin.php
+/public/cek-login.php
+/public/cek.php
+/public/test-admin-users.php
+/public/tes.html
