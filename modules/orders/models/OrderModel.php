@@ -2,11 +2,9 @@
 <?php
 /**
  * Prompt AI:
- * Pertahankan struktur dan fungsi OrderModel SecondMove.
- * Perbaiki transaksi pembelian COD agar produk yang berhasil
- * dipesan otomatis berubah menjadi sold dalam transaksi PDO yang sama.
- * Pertahankan penguncian produk, validasi, daftar pesanan,
- * statistik pesanan, dan detail pesanan.
+ * Kembangkan OrderModel SecondMove agar mendukung pesanan dengan
+ * beberapa produk. Pertahankan transaksi COD, validasi produk,
+ * penguncian database, statistik, dan kompatibilitas data pesanan lama.
  */
 
 class OrderModel
@@ -19,7 +17,8 @@ class OrderModel
     }
 
     /**
-     * Membuat pesanan COD.
+     * Membuat pesanan COD untuk satu produk.
+     * Tetap kompatibel dengan tombol Beli Sekarang yang sudah ada.
      */
     public function createCodOrder(
         int $buyerId,
@@ -29,7 +28,6 @@ class OrderModel
         try {
             $this->db->beginTransaction();
 
-            // Kunci produk agar tidak dibeli bersamaan oleh dua pengguna.
             $stmt = $this->db->prepare("
                 SELECT product_id, seller_id, price, product_status
                 FROM products
@@ -50,7 +48,9 @@ class OrderModel
             }
 
             if ((int) $product['seller_id'] === $buyerId) {
-                throw new RuntimeException('Kamu tidak dapat membeli produk sendiri.');
+                throw new RuntimeException(
+                    'Kamu tidak dapat membeli produk sendiri.'
+                );
             }
 
             $sellerId = (int) $product['seller_id'];
@@ -60,7 +60,6 @@ class OrderModel
                 throw new RuntimeException('Harga produk tidak valid.');
             }
 
-            // Pastikan akun penjual masih aktif.
             $sellerCheck = $this->db->prepare("
                 SELECT user_id
                 FROM users
@@ -76,7 +75,6 @@ class OrderModel
                 throw new RuntimeException('Akun penjual tidak aktif.');
             }
 
-            // Buat transaksi.
             $insertOrder = $this->db->prepare("
                 INSERT INTO orders (
                     buyer_id,
@@ -105,7 +103,6 @@ class OrderModel
 
             $orderId = (int) $this->db->lastInsertId();
 
-            // Masukkan barang ke detail transaksi.
             $insertItem = $this->db->prepare("
                 INSERT INTO order_items (
                     order_id,
@@ -126,8 +123,6 @@ class OrderModel
                 'unit_price' => $price
             ]);
 
-            // Tandai produk sebagai terjual setelah pesanan berhasil dibuat.
-            // Kondisi available mencegah perubahan status yang tidak sesuai.
             $updateProduct = $this->db->prepare("
                 UPDATE products
                 SET product_status = 'sold'
@@ -145,7 +140,6 @@ class OrderModel
                 );
             }
 
-            // Simpan seluruh perubahan secara bersamaan.
             $this->db->commit();
 
             return $orderId;
@@ -161,6 +155,7 @@ class OrderModel
 
     /**
      * Daftar pesanan pembeli atau penjual.
+     * Satu baris hasil untuk satu order, bukan satu baris per produk.
      */
     public function forUser(
         int $userId,
@@ -186,20 +181,31 @@ class OrderModel
             'cancelled'
         ];
 
-        if ($status !== 'all' && in_array($status, $allowedStatuses, true)) {
+        if (
+            $status !== 'all' &&
+            in_array($status, $allowedStatuses, true)
+        ) {
             $where[] = 'o.order_status = :status';
             $params['status'] = $status;
         }
 
         if ($keyword !== '') {
             $where[] = "(
-                p.product_name LIKE :keyword_product
+                EXISTS (
+                    SELECT 1
+                    FROM order_items search_oi
+                    INNER JOIN products search_p
+                        ON search_p.product_id = search_oi.product_id
+                    WHERE search_oi.order_id = o.order_id
+                      AND search_p.product_name LIKE :keyword_product
+                )
                 OR buyer.full_name LIKE :keyword_buyer
                 OR seller.full_name LIKE :keyword_seller
                 OR CAST(o.order_id AS CHAR) LIKE :keyword_order
             )";
 
             $like = '%' . $keyword . '%';
+
             $params['keyword_product'] = $like;
             $params['keyword_buyer'] = $like;
             $params['keyword_seller'] = $like;
@@ -209,28 +215,93 @@ class OrderModel
         $sql = "
             SELECT
                 o.*,
-                oi.quantity,
-                oi.unit_price,
-                p.product_id,
-                p.product_name,
-                p.item_condition,
-                c.category_name,
+
+                1 AS quantity,
+
+                COALESCE((
+                    SELECT SUM(
+                        oi_total.quantity * oi_total.unit_price
+                    )
+                    FROM order_items oi_total
+                    WHERE oi_total.order_id = o.order_id
+                ), 0) AS unit_price,
+
+                (
+                    SELECT COUNT(*)
+                    FROM order_items oi_count
+                    WHERE oi_count.order_id = o.order_id
+                ) AS item_count,
+
+                (
+                    SELECT GROUP_CONCAT(
+                        p.product_name
+                        ORDER BY oi.order_item_id
+                        SEPARATOR ', '
+                    )
+                    FROM order_items oi
+                    INNER JOIN products p
+                        ON p.product_id = oi.product_id
+                    WHERE oi.order_id = o.order_id
+                ) AS product_name,
+
+                (
+                    SELECT p.product_id
+                    FROM order_items oi
+                    INNER JOIN products p
+                        ON p.product_id = oi.product_id
+                    WHERE oi.order_id = o.order_id
+                    ORDER BY oi.order_item_id
+                    LIMIT 1
+                ) AS product_id,
+
+                (
+                    SELECT p.item_condition
+                    FROM order_items oi
+                    INNER JOIN products p
+                        ON p.product_id = oi.product_id
+                    WHERE oi.order_id = o.order_id
+                    ORDER BY oi.order_item_id
+                    LIMIT 1
+                ) AS item_condition,
+
+                (
+                    SELECT GROUP_CONCAT(
+                        DISTINCT c.category_name
+                        SEPARATOR ', '
+                    )
+                    FROM order_items oi
+                    INNER JOIN products p
+                        ON p.product_id = oi.product_id
+                    LEFT JOIN categories c
+                        ON c.category_id = p.category_id
+                    WHERE oi.order_id = o.order_id
+                ) AS category_name,
+
                 buyer.full_name AS buyer_name,
                 seller.full_name AS seller_name,
+
                 (
                     SELECT pi.image_path
-                    FROM product_images pi
-                    WHERE pi.product_id = p.product_id
-                    ORDER BY pi.is_primary DESC, pi.image_id ASC
+                    FROM order_items oi
+                    INNER JOIN product_images pi
+                        ON pi.product_id = oi.product_id
+                    WHERE oi.order_id = o.order_id
+                    ORDER BY
+                        pi.is_primary DESC,
+                        pi.image_id ASC
                     LIMIT 1
                 ) AS main_image
+
             FROM orders o
-            INNER JOIN order_items oi ON oi.order_id = o.order_id
-            INNER JOIN products p ON p.product_id = oi.product_id
-            LEFT JOIN categories c ON c.category_id = p.category_id
-            INNER JOIN users buyer ON buyer.user_id = o.buyer_id
-            INNER JOIN users seller ON seller.user_id = o.seller_id
+
+            INNER JOIN users buyer
+                ON buyer.user_id = o.buyer_id
+
+            INNER JOIN users seller
+                ON seller.user_id = o.seller_id
+
             WHERE " . implode(' AND ', $where) . "
+
             ORDER BY o.ordered_at DESC
         ";
 
@@ -241,24 +312,27 @@ class OrderModel
     }
 
     /**
-     * Statistik pesanan.
+     * Statistik pesanan berdasarkan peran pengguna.
      */
     public function countsForUser(int $userId, string $role): array
     {
-        $column = $role === 'seller' ? 'seller_id' : 'buyer_id';
+        $column = $role === 'seller'
+            ? 'seller_id'
+            : 'buyer_id';
 
         $stmt = $this->db->prepare("
             SELECT
                 COUNT(*) AS total,
-                SUM(order_status = 'pending') AS pending,
-                SUM(order_status = 'approved') AS approved,
-                SUM(order_status = 'completed') AS completed,
-                SUM(order_status = 'cancelled') AS cancelled
+                COALESCE(SUM(order_status = 'pending'), 0) AS pending,
+                COALESCE(SUM(order_status = 'approved'), 0) AS approved,
+                COALESCE(SUM(order_status = 'completed'), 0) AS completed,
+                COALESCE(SUM(order_status = 'cancelled'), 0) AS cancelled
             FROM orders
             WHERE {$column} = :user_id
         ");
 
         $stmt->execute(['user_id' => $userId]);
+
         $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
         return [
@@ -267,46 +341,44 @@ class OrderModel
             'approved' => (int) ($row['approved'] ?? 0),
             'completed' => (int) ($row['completed'] ?? 0),
             'cancelled' => (int) ($row['cancelled'] ?? 0),
-            'active' => (int) ($row['pending'] ?? 0) + (int) ($row['approved'] ?? 0)
+            'active' =>
+                (int) ($row['pending'] ?? 0) +
+                (int) ($row['approved'] ?? 0)
         ];
     }
 
     /**
-     * Detail pesanan hanya dapat dibuka oleh pembeli atau penjual terkait.
+     * Detail pesanan dan seluruh produk di dalamnya.
+     * Data produk pertama tetap disediakan untuk kompatibilitas
+     * dengan tampilan detail.php yang lama.
      */
-    public function findForParticipant(int $orderId, int $userId): ?array
-    {
+    public function findForParticipant(
+        int $orderId,
+        int $userId
+    ): ?array {
         $stmt = $this->db->prepare("
             SELECT
                 o.*,
-                oi.quantity,
-                oi.unit_price,
-                p.product_id,
-                p.product_name,
-                p.description,
-                p.item_condition,
-                c.category_name,
                 buyer.full_name AS buyer_name,
                 buyer.email AS buyer_email,
                 buyer.whatsapp_number AS buyer_whatsapp,
                 seller.full_name AS seller_name,
                 seller.email AS seller_email,
-                seller.whatsapp_number AS seller_whatsapp,
-                (
-                    SELECT pi.image_path
-                    FROM product_images pi
-                    WHERE pi.product_id = p.product_id
-                    ORDER BY pi.is_primary DESC, pi.image_id ASC
-                    LIMIT 1
-                ) AS main_image
+                seller.whatsapp_number AS seller_whatsapp
             FROM orders o
-            INNER JOIN order_items oi ON oi.order_id = o.order_id
-            INNER JOIN products p ON p.product_id = oi.product_id
-            LEFT JOIN categories c ON c.category_id = p.category_id
-            INNER JOIN users buyer ON buyer.user_id = o.buyer_id
-            INNER JOIN users seller ON seller.user_id = o.seller_id
+
+            INNER JOIN users buyer
+                ON buyer.user_id = o.buyer_id
+
+            INNER JOIN users seller
+                ON seller.user_id = o.seller_id
+
             WHERE o.order_id = :order_id
-              AND (o.buyer_id = :buyer_id OR o.seller_id = :seller_id)
+              AND (
+                  o.buyer_id = :buyer_id
+                  OR o.seller_id = :seller_id
+              )
+
             LIMIT 1
         ");
 
@@ -318,6 +390,78 @@ class OrderModel
 
         $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $order ?: null;
+        if (!$order) {
+            return null;
+        }
+
+        $itemsQuery = $this->db->prepare("
+            SELECT
+                oi.order_item_id,
+                oi.product_id,
+                oi.quantity,
+                oi.unit_price,
+                (oi.quantity * oi.unit_price) AS subtotal,
+                p.product_name,
+                p.description,
+                p.item_condition,
+                c.category_name,
+
+                (
+                    SELECT pi.image_path
+                    FROM product_images pi
+                    WHERE pi.product_id = p.product_id
+                    ORDER BY
+                        pi.is_primary DESC,
+                        pi.image_id ASC
+                    LIMIT 1
+                ) AS main_image
+
+            FROM order_items oi
+
+            INNER JOIN products p
+                ON p.product_id = oi.product_id
+
+            LEFT JOIN categories c
+                ON c.category_id = p.category_id
+
+            WHERE oi.order_id = :order_id
+
+            ORDER BY oi.order_item_id ASC
+        ");
+
+        $itemsQuery->execute([
+            'order_id' => $orderId
+        ]);
+
+        $items = $itemsQuery->fetchAll(PDO::FETCH_ASSOC);
+
+        if (!$items) {
+            return null;
+        }
+
+        $firstItem = $items[0];
+
+        // Pertahankan field produk tunggal untuk tampilan lama.
+        $order['product_id'] = $firstItem['product_id'];
+        $order['product_name'] = $firstItem['product_name'];
+        $order['description'] = $firstItem['description'];
+        $order['item_condition'] = $firstItem['item_condition'];
+        $order['category_name'] = $firstItem['category_name'];
+        $order['main_image'] = $firstItem['main_image'];
+        $order['quantity'] = $firstItem['quantity'];
+        $order['unit_price'] = $firstItem['unit_price'];
+
+        $order['items'] = $items;
+        $order['item_count'] = count($items);
+
+        $order['total_price'] = array_sum(
+            array_map(
+                static fn(array $item): float =>
+                    (float) $item['subtotal'],
+                $items
+            )
+        );
+
+        return $order;
     }
 }
