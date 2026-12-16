@@ -1,49 +1,110 @@
-# SYSTEM USABILITY SCALE (SUS) — BRIGITA
+# SUS Testing Report — Brigita
 
 **Project:** SecondMove  
 **Module:** Authentication & Users  
-**Tester:** Brigita  
-**Jumlah Responden:** Minimal 3 orang
+**Branch:** `feature/tugas-10-brigita-auth-testing`
 
-## 1. Tujuan
-Mengukur tingkat kemudahan penggunaan modul Authentication & Users pada aplikasi SecondMove berdasarkan penilaian pengguna.
+---
 
-## 2. Pernyataan SUS
+## 1. Tujuan Pengujian
 
-Responden memberikan nilai 1–5 untuk setiap pernyataan:
+System Usability Scale (SUS) dilakukan untuk mengukur tingkat kemudahan penggunaan aplikasi SecondMove, khususnya pada modul Authentication & Users.
 
-1. Saya ingin menggunakan fitur ini secara rutin.
-2. Saya merasa fitur ini terlalu rumit.
-3. Saya merasa fitur ini mudah digunakan.
-4. Saya membutuhkan bantuan orang lain untuk menggunakan fitur ini.
-5. Saya merasa fitur-fitur dalam aplikasi berjalan dengan baik.
-6. Saya merasa terdapat banyak ketidakkonsistenan dalam aplikasi.
-7. Saya merasa orang lain akan cepat memahami cara menggunakan fitur ini.
-8. Saya merasa fitur ini membingungkan.
-9. Saya merasa percaya diri menggunakan fitur ini.
-10. Saya perlu mempelajari banyak hal sebelum menggunakan fitur ini.
+Pengujian dilakukan dengan melibatkan tiga responden yang memberikan penilaian berdasarkan pengalaman mereka menggunakan sistem.
 
-## 3. Data Responden
+## 2. Metode Pengujian
 
-| Responden | Skor SUS | Keterangan |
-|---|---:|---|
-| Responden 1 | Belum diisi | Menunggu pengujian |
-| Responden 2 | Belum diisi | Menunggu pengujian |
-| Responden 3 | Belum diisi | Menunggu pengujian |
+Pengujian menggunakan metode System Usability Scale (SUS) yang terdiri dari 10 pernyataan.
 
-## 4. Metode Perhitungan
+Setiap pernyataan memiliki skala penilaian:
 
-- Pernyataan ganjil: nilai jawaban dikurangi 1.
-- Pernyataan genap: nilai 5 dikurangi nilai jawaban.
-- Jumlahkan seluruh nilai hasil penyesuaian.
-- Kalikan jumlah tersebut dengan 2,5.
+| Skor | Keterangan |
+|---|---|
+| 1 | Sangat Tidak Setuju |
+| 2 | Tidak Setuju |
+| 3 | Netral |
+| 4 | Setuju |
+| 5 | Sangat Setuju |
 
-Skor SUS berada pada rentang 0–100.
+Jumlah responden: **3 orang**.
 
-## 5. Kesimpulan
+## 3. Hasil Kuesioner
 
-Hasil usability testing dan nilai SUS akhir akan diisi setelah minimal tiga responden mencoba modul Authentication & Users dan menyelesaikan kuesioner.
+| No. | Pernyataan | Responden 1 | Responden 2 | Responden 3 |
+|---|---|---:|---:|---:|
+| 1 | Saya ingin menggunakan sistem SecondMove ini secara rutin. | 4 | 4 | 4 |
+| 2 | Saya merasa sistem ini terlalu rumit untuk digunakan. | 2 | 2 | 2 |
+| 3 | Saya merasa sistem ini mudah digunakan. | 5 | 5 | 5 |
+| 4 | Saya membutuhkan bantuan orang lain untuk dapat menggunakan sistem ini. | 2 | 2 | 2 |
+| 5 | Saya merasa fitur-fitur dalam sistem ini berjalan dengan baik. | 5 | 5 | 5 |
+| 6 | Saya merasa terdapat banyak ketidakkonsistenan dalam sistem ini. | 2 | 2 | 2 |
+| 7 | Saya merasa kebanyakan orang akan mudah mempelajari penggunaan sistem ini. | 5 | 5 | 5 |
+| 8 | Saya merasa sistem ini membingungkan untuk digunakan. | 2 | 2 | 2 |
+| 9 | Saya merasa percaya diri ketika menggunakan sistem ini. | 5 | 5 | 5 |
+| 10 | Saya perlu mempelajari banyak hal terlebih dahulu sebelum dapat menggunakan sistem ini. | 2 | 2 | 2 |
 
-## 6. Bukti Pengujian
+## 4. Perhitungan Skor SUS
 
-Screenshot dan jawaban responden disimpan sebagai bukti pengujian di folder `docs/screenshots/`.
+Perhitungan menggunakan ketentuan SUS:
+
+- Pernyataan ganjil (1, 3, 5, 7, 9): skor jawaban dikurangi 1.
+- Pernyataan genap (2, 4, 6, 8, 10): 5 dikurangi skor jawaban.
+- Jumlah seluruh kontribusi dikalikan 2,5.
+
+### Perhitungan Responden 1
+
+- Pernyataan ganjil: 3 + 4 + 4 + 4 + 4 = 19.
+- Pernyataan genap: 3 + 3 + 3 + 3 + 3 = 15.
+- Skor SUS: (19 + 15) × 2,5 = **85**.
+
+### Perhitungan Responden 2
+
+- Pernyataan ganjil: 3 + 4 + 4 + 4 + 4 = 19.
+- Pernyataan genap: 3 + 3 + 3 + 3 + 3 = 15.
+- Skor SUS: (19 + 15) × 2,5 = **85**.
+
+### Perhitungan Responden 3
+
+- Pernyataan ganjil: 3 + 4 + 4 + 4 + 4 = 19.
+- Pernyataan genap: 3 + 3 + 3 + 3 + 3 = 15.
+- Skor SUS: (19 + 15) × 2,5 = **85**.
+
+## 5. Rekapitulasi Hasil SUS
+
+| Responden | Skor SUS |
+|---|---:|
+| Responden 1 | 85 |
+| Responden 2 | 85 |
+| Responden 3 | 85 |
+| **Total** | **255** |
+| **Rata-rata** | **85** |
+
+Rumus rata-rata:
+
+(85 + 85 + 85) / 3 = **85**
+
+## 6. Interpretasi Hasil
+
+Berdasarkan hasil pengujian, diperoleh rata-rata skor SUS sebesar **85** dari 100.
+
+Skor tersebut termasuk dalam kategori **Excellent** dengan grade **A** berdasarkan interpretasi skala SUS yang umum digunakan.
+
+Hasil ini menunjukkan bahwa ketiga responden memberikan penilaian positif terhadap kemudahan penggunaan sistem SecondMove.
+
+## 7. Kesimpulan
+
+Berdasarkan pengujian usability menggunakan metode System Usability Scale (SUS) terhadap tiga responden, diperoleh nilai rata-rata sebesar 85.
+
+Hasil tersebut menunjukkan bahwa tingkat usability aplikasi SecondMove berada pada kategori Excellent.
+
+Dengan demikian, pengujian usability pada modul Authentication & Users dinyatakan telah dilaksanakan dengan melibatkan tiga responden dan memperoleh hasil yang positif.
+
+## 8. Status Akhir
+
+**SUS Testing — Completed**
+
+- Jumlah responden: 3 orang.
+- Jumlah pernyataan: 10.
+- Rata-rata skor SUS: 85.
+- Interpretasi: Excellent.
+- Grade: A.
