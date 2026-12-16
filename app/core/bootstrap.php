@@ -1,12 +1,61 @@
 
 <?php
+/**
+ * SECONDMOVE - APPLICATION BOOTSTRAP
+ *
+ * Prompt AI:
+ * Tambahkan session timeout otomatis selama 30 menit tidak aktif
+ * dan pengaturan cookie session yang aman tanpa mengubah helper,
+ * konfigurasi aplikasi, CSRF, maupun koneksi database yang tersedia.
+ */
 
 // =====================================
-// SESSION
+// SESSION CONFIGURATION
 // =====================================
+
+$sessionTimeout = 1800; // 30 menit
 
 if (session_status() === PHP_SESSION_NONE) {
+
+    // Pengaturan cookie session.
+    $isSecure = (
+        isset($_SERVER['HTTPS'])
+        && $_SERVER['HTTPS'] !== 'off'
+    );
+
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $isSecure,
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.gc_maxlifetime', (string) $sessionTimeout);
+
     session_start();
+
+    // Periksa batas waktu tidak aktif.
+    $lastActivity = $_SESSION['_last_activity'] ?? null;
+
+    if (
+        $lastActivity !== null
+        && (
+            !is_numeric($lastActivity)
+            || (time() - (int) $lastActivity) >= $sessionTimeout
+        )
+    ) {
+        // Hapus seluruh data session yang sudah kedaluwarsa.
+        $_SESSION = [];
+
+        // Ganti ID session dan hapus data session lama.
+        session_regenerate_id(true);
+    }
+
+    // Catat aktivitas terakhir.
+    $_SESSION['_last_activity'] = time();
 }
 
 
