@@ -179,7 +179,30 @@ switch ($page) {
 
     case 'logout':
 
-        $authController->logout();
+        $sessionUser = $_SESSION['user'] ?? null;
+
+        if (!is_array($sessionUser) || empty($sessionUser['user_id'])) {
+            header('Location: ' . url('index.php?page=login'), true, 303);
+            exit;
+        }
+
+        if (($sessionUser['role'] ?? '') === 'admin') {
+            $requireAdmin();
+
+            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                $authController->logoutAdmin();
+            }
+
+            require __DIR__ . '/../modules/screens/views/admin-logout-confirm.php';
+        } else {
+            $requireUser();
+
+            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                $authController->logout();
+            }
+
+            require __DIR__ . '/../modules/auth/views/logout-confirm.php';
+        }
 
         break;
 
@@ -615,22 +638,17 @@ switch ($page) {
 
         $requireAdmin();
 
-        if (($_GET['confirmed'] ?? '') === '1') {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $authController->logoutAdmin();
+        }
 
-            // Admin menyetujui logout.
-            $authController->logout();
+        $logoutView = __DIR__ . '/../modules/screens/views/admin-logout-confirm.php';
 
+        if (is_file($logoutView) && is_readable($logoutView)) {
+            require $logoutView;
         } else {
-
-            // Admin baru membuka halaman konfirmasi.
-            $logoutView = __DIR__ . '/../modules/screens/views/admin-logout-confirm.php';
-
-            if (is_file($logoutView) && is_readable($logoutView)) {
-                require $logoutView;
-            } else {
-                http_response_code(500);
-                echo 'File konfirmasi logout tidak ditemukan.';
-            }
+            http_response_code(500);
+            echo 'File konfirmasi logout tidak ditemukan.';
         }
 
         break;

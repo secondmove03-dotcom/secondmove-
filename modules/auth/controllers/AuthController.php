@@ -301,141 +301,168 @@ class AuthController
     }
 
     /**
- * AI Prompt:
- * Buat fitur Kelola Profil SecondMove agar pengguna dapat melihat
- * dan memperbarui nama lengkap, email, serta nomor WhatsApp.
- * Gunakan validasi server-side, pemeriksaan email duplikat,
- * dan prepared statement melalui UserModel.
- */
-public function profile(): void
-{
-    if (empty($_SESSION['user']['user_id'])) {
-        $this->redirectTo('index.php?page=login');
-    }
-
-    $userId = (int) $_SESSION['user']['user_id'];
-    $errors = [];
-    $user = $this->userModel->findById($userId);
-
-    if (!$user) {
-        $_SESSION = [];
-        $this->redirectTo('index.php?page=login');
-    }
-
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $fullName = trim($_POST['full_name'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-        $whatsappNumber = trim($_POST['whatsapp_number'] ?? '');
-
-        $token = $_POST['csrf_token']
-            ?? $_POST['_token']
-            ?? '';
-
-        if (!verify_csrf($token)) {
-            $errors[] = 'Sesi formulir tidak valid. Silakan muat ulang halaman.';
-        }
-
-        if ($fullName === '') {
-            $errors[] = 'Nama lengkap wajib diisi.';
-        } elseif (mb_strlen($fullName) < 3 || mb_strlen($fullName) > 100) {
-            $errors[] = 'Nama lengkap harus 3–100 karakter.';
-        }
-
-        if ($email === '') {
-            $errors[] = 'Email wajib diisi.';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'Format email tidak valid.';
-        } elseif (strlen($email) > 150) {
-            $errors[] = 'Email maksimal 150 karakter.';
-        }
-
-        if ($whatsappNumber === '') {
-            $errors[] = 'Nomor WhatsApp wajib diisi.';
-        } elseif (!preg_match('/^[0-9+\-\s]{8,20}$/', $whatsappNumber)) {
-            $errors[] = 'Nomor WhatsApp harus 8–20 karakter angka atau tanda +.';
-        }
-
-        if (
-            empty($errors) &&
-            $this->userModel->emailExistsForOtherUser($email, $userId)
-        ) {
-            $errors[] = 'Email sudah digunakan oleh akun lain.';
-        }
-
-        if (empty($errors)) {
-            try {
-                $updated = $this->userModel->updateProfile($userId, [
-                    'full_name' => $fullName,
-                    'email' => $email,
-                    'whatsapp_number' => $whatsappNumber,
-                    'address' => $user['address'] ?? '',
-                    'profile_photo' => $user['profile_photo'] ?? null
-                ]);
-
-                if ($updated) {
-                    $updatedUser = $this->userModel->findById($userId);
-
-                    if ($updatedUser) {
-                        $_SESSION['user'] = array_merge(
-                            $_SESSION['user'],
-                            [
-                                'user_id' => (int) $updatedUser['user_id'],
-                                'full_name' => $updatedUser['full_name'],
-                                'email' => $updatedUser['email'],
-                                'whatsapp_number' => $updatedUser['whatsapp_number'],
-                                'address' => $updatedUser['address'] ?? '',
-                                'profile_photo' => $updatedUser['profile_photo'] ?? '',
-                                'role' => $updatedUser['role'],
-                                'account_status' => $updatedUser['account_status']
-                            ]
-                        );
-
-                        set_flash('success', 'Profil berhasil diperbarui.');
-
-                        $this->redirectTo('index.php?page=profile');
-                    }
-                }
-
-                $errors[] = 'Profil gagal diperbarui. Silakan coba kembali.';
-            } catch (PDOException $e) {
-                error_log('Update profil SecondMove: ' . $e->getMessage());
-                $errors[] = 'Terjadi kesalahan saat menyimpan profil.';
-            }
-        }
-
-        // Pertahankan input yang dikirim jika validasi gagal.
-        $user['full_name'] = $fullName;
-        $user['email'] = $email;
-        $user['whatsapp_number'] = $whatsappNumber;
-    }
-
-    $flash = get_flash();
-
-    require __DIR__ . '/../views/profile.php';
-}
-    /**
-     * LOGOUT
+     * AI Prompt:
+     * Buat fitur Kelola Profil SecondMove agar pengguna dapat melihat
+     * dan memperbarui nama lengkap, email, serta nomor WhatsApp.
+     * Gunakan validasi server-side, pemeriksaan email duplikat,
+     * dan prepared statement melalui UserModel.
      */
-       /**
+    public function profile(): void
+    {
+        if (empty($_SESSION['user']['user_id'])) {
+            $this->redirectTo('index.php?page=login');
+        }
+
+        $userId = (int) $_SESSION['user']['user_id'];
+        $errors = [];
+        $user = $this->userModel->findById($userId);
+
+        if (!$user) {
+            $_SESSION = [];
+            $this->redirectTo('index.php?page=login');
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $fullName = trim($_POST['full_name'] ?? '');
+            $email = trim($_POST['email'] ?? '');
+            $whatsappNumber = trim($_POST['whatsapp_number'] ?? '');
+
+            $token = $_POST['csrf_token']
+                ?? $_POST['_token']
+                ?? '';
+
+            if (!verify_csrf($token)) {
+                $errors[] = 'Sesi formulir tidak valid. Silakan muat ulang halaman.';
+            }
+
+            if ($fullName === '') {
+                $errors[] = 'Nama lengkap wajib diisi.';
+            } elseif (mb_strlen($fullName) < 3 || mb_strlen($fullName) > 100) {
+                $errors[] = 'Nama lengkap harus 3–100 karakter.';
+            }
+
+            if ($email === '') {
+                $errors[] = 'Email wajib diisi.';
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $errors[] = 'Format email tidak valid.';
+            } elseif (strlen($email) > 150) {
+                $errors[] = 'Email maksimal 150 karakter.';
+            }
+
+            if ($whatsappNumber === '') {
+                $errors[] = 'Nomor WhatsApp wajib diisi.';
+            } elseif (!preg_match('/^[0-9+\-\s]{8,20}$/', $whatsappNumber)) {
+                $errors[] = 'Nomor WhatsApp harus 8–20 karakter angka atau tanda +.';
+            }
+
+            if (
+                empty($errors) &&
+                $this->userModel->emailExistsForOtherUser($email, $userId)
+            ) {
+                $errors[] = 'Email sudah digunakan oleh akun lain.';
+            }
+
+            if (empty($errors)) {
+                try {
+                    $updated = $this->userModel->updateProfile($userId, [
+                        'full_name' => $fullName,
+                        'email' => $email,
+                        'whatsapp_number' => $whatsappNumber,
+                        'address' => $user['address'] ?? '',
+                        'profile_photo' => $user['profile_photo'] ?? null
+                    ]);
+
+                    if ($updated) {
+                        $updatedUser = $this->userModel->findById($userId);
+
+                        if ($updatedUser) {
+                            $_SESSION['user'] = array_merge(
+                                $_SESSION['user'],
+                                [
+                                    'user_id' => (int) $updatedUser['user_id'],
+                                    'full_name' => $updatedUser['full_name'],
+                                    'email' => $updatedUser['email'],
+                                    'whatsapp_number' => $updatedUser['whatsapp_number'],
+                                    'address' => $updatedUser['address'] ?? '',
+                                    'profile_photo' => $updatedUser['profile_photo'] ?? '',
+                                    'role' => $updatedUser['role'],
+                                    'account_status' => $updatedUser['account_status']
+                                ]
+                            );
+
+                            set_flash('success', 'Profil berhasil diperbarui.');
+
+                            $this->redirectTo('index.php?page=profile');
+                        }
+                    }
+
+                    $errors[] = 'Profil gagal diperbarui. Silakan coba kembali.';
+                } catch (PDOException $e) {
+                    error_log('Update profil SecondMove: ' . $e->getMessage());
+                    $errors[] = 'Terjadi kesalahan saat menyimpan profil.';
+                }
+            }
+
+            // Pertahankan input yang dikirim jika validasi gagal.
+            $user['full_name'] = $fullName;
+            $user['email'] = $email;
+            $user['whatsapp_number'] = $whatsappNumber;
+        }
+
+        $flash = get_flash();
+
+        require __DIR__ . '/../views/profile.php';
+    }
+
+    /**
      * LOGOUT KHUSUS ADMIN
      *
      * Prompt AI:
-     * Hapus session dan cookie Admin setelah konfirmasi,
-     * kemudian tampilkan halaman Berhasil Logout.
+     * Amankan logout admin menggunakan POST dan validasi CSRF
+     * sebelum session serta cookie dihapus.
      */
     public function logoutAdmin(): void
     {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            exit('Metode logout tidak diizinkan.');
+        }
+
+        $token = $_POST['csrf_token'] ?? '';
+
+        if (!verify_csrf($token)) {
+            http_response_code(403);
+            exit('Token CSRF tidak valid. Silakan muat ulang halaman.');
+        }
+
         $this->destroySession();
 
-        $this->redirectTo('index.php?page=admin-logout-success');
+        $this->redirectTo('index.php?page=splash');
     }
 
     /**
      * LOGOUT PENGGUNA
-     * Mempertahankan alur logout pengguna menuju Splash.
+     *
+     * Prompt AI:
+     * Amankan logout pengguna menggunakan POST dan validasi CSRF
+     * tanpa mengubah tujuan redirect menuju halaman Splash.
      */
     public function logout(): void
     {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            exit('Metode logout tidak diizinkan.');
+        }
+
+        $token = $_POST['csrf_token'] ?? '';
+
+        if (!verify_csrf($token)) {
+            http_response_code(403);
+            exit('Token CSRF tidak valid. Silakan muat ulang halaman.');
+        }
+
         $this->destroySession();
 
         $this->redirectTo('index.php?page=splash');

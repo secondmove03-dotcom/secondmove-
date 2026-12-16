@@ -10,7 +10,7 @@
  */
 
 $dashboardUrl = url('index.php?page=admin-dashboard');
-$logoutUrl = url('index.php?page=admin-logout-confirm&confirmed=1');
+$logoutUrl = url('index.php?page=admin-logout-confirm');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -102,7 +102,8 @@ $logoutUrl = url('index.php?page=admin-logout-confirm&confirmed=1');
             gap: 12px;
         }
 
-        .button-group a {
+        .button-group a,
+        .button-group button {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -113,6 +114,11 @@ $logoutUrl = url('index.php?page=admin-logout-confirm&confirmed=1');
             font-weight: 600;
             text-decoration: none;
             transition: background 0.2s ease;
+            cursor: pointer;
+        }
+
+        .button-group form {
+            margin: 0;
         }
 
         .cancel-button {
@@ -144,7 +150,8 @@ $logoutUrl = url('index.php?page=admin-logout-confirm&confirmed=1');
                 flex-direction: column;
             }
 
-            .button-group a {
+            .button-group a,
+            .button-group button {
                 width: 100%;
             }
         }
@@ -181,11 +188,16 @@ $logoutUrl = url('index.php?page=admin-logout-confirm&confirmed=1');
                     Batal
                 </a>
 
-                <a
-                    class="confirm-button"
-                    href="<?= htmlspecialchars($logoutUrl, ENT_QUOTES, 'UTF-8') ?>">
-                    ⇥ &nbsp; Ya, Logout
-                </a>
+                <form method="POST" action="<?= htmlspecialchars($logoutUrl, ENT_QUOTES, 'UTF-8') ?>">
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= e(csrf_token()) ?>">
+
+                    <button class="confirm-button" type="submit">
+                        ⇥ &nbsp; Ya, Logout
+                    </button>
+                </form>
             </div>
         </section>
     </div>
