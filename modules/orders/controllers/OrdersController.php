@@ -2,11 +2,9 @@
 <?php
 /**
  * Prompt AI:
- * Pertahankan controller transaksi COD SecondMove yang sudah ada.
- * Tambahkan validasi CSRF sesuai helper proyek dan fitur perubahan
- * status pesanan: persetujuan penjual, pembatalan, dan penyelesaian
- * oleh pembeli. Pertahankan autentikasi, daftar pesanan, detail,
- * dan pembuatan pesanan yang sudah berjalan.
+ * Perbaiki controller pesanan SecondMove secara presisi.
+ * Pertahankan autentikasi, daftar pesanan, detail, dan transaksi COD.
+ * Selaraskan validasi CSRF dan pulihkan seluruh produk saat pesanan dibatalkan.
  */
 
 require_once __DIR__ . '/../models/OrderModel.php';
@@ -56,26 +54,43 @@ class OrdersController
     }
 
     /**
-     * Memvalidasi token CSRF menggunakan helper proyek.
+     * Prompt AI:
+     * Selaraskan token CSRF dengan form lama yang menggunakan
+     * _token maupun csrf_token tanpa menghilangkan validasi.
      */
     private function validateCsrf(): bool
     {
-        $token = (string) ($_POST['csrf_token'] ?? '');
+        $token = (string) (
+            $_POST['csrf_token']
+            ?? $_POST['_token']
+            ?? ''
+        );
+
+        if ($token === '') {
+            return false;
+        }
 
         if (function_exists('verify_csrf')) {
             return verify_csrf($token);
         }
 
-        $sessionToken = (string) ($_SESSION['_csrf_token'] ?? '');
+        $sessionTokens = [
+            (string) ($_SESSION['_csrf_token'] ?? ''),
+            (string) ($_SESSION['csrf_token'] ?? '')
+        ];
 
-        return $token !== ''
-            && $sessionToken !== ''
-            && hash_equals($sessionToken, $token);
+        foreach ($sessionTokens as $sessionToken) {
+            if (
+                $sessionToken !== '' &&
+                hash_equals($sessionToken, $token)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
-    /**
-     * Menampilkan daftar pesanan pembeli atau penjual.
-     */
     public function orders(): void
     {
         $userId = $this->requireActiveUser();
@@ -98,12 +113,21 @@ class OrdersController
             $status = 'all';
         }
 
-        $keyword = trim((string) ($_GET['q'] ?? ''));
-        $keyword = substr($keyword, 0, 80);
+        $keyword = substr(
+            trim((string) ($_GET['q'] ?? '')),
+            0,
+            80
+        );
 
         $model = new OrderModel($this->db);
 
-        $orders = $model->forUser($userId, $role, $status, $keyword);
+        $orders = $model->forUser(
+            $userId,
+            $role,
+            $status,
+            $keyword
+        );
+
         $counts = $model->countsForUser($userId, $role);
         $buyerCounts = $model->countsForUser($userId, 'buyer');
         $sellerCounts = $model->countsForUser($userId, 'seller');
@@ -117,9 +141,6 @@ class OrdersController
         require __DIR__ . '/../views/index.php';
     }
 
-    /**
-     * Menampilkan detail pesanan.
-     */
     public function orderDetail(): void
     {
         $userId = $this->requireActiveUser();
@@ -185,12 +206,13 @@ class OrdersController
         try {
             $model = new OrderModel($this->db);
 
-            $orderId = $model->createCodOrder(
+            $model->createCodOrder(
                 $userId,
                 (int) $productId
             );
 
-            $_SESSION['success'] = 'Pesanan berhasil dibuat. Silakan koordinasikan jadwal COD dengan penjual.';
+            $_SESSION['success'] =
+                'Pesanan berhasil dibuat. Silakan koordinasikan jadwal COD dengan penjual.';
 
             header('Location: ' . url('index.php?page=orders&role=buyer'));
             exit;
@@ -210,15 +232,8 @@ class OrdersController
     }
 
     /**
-     * Mengubah status pesanan.
-     *
-     * Penjual:
-     * - approve: pending menjadi approved
-     * - cancel: pending menjadi cancelled
-     *
-     * Pembeli:
-     * - cancel: pending menjadi cancelled
-     * - complete: approved menjadi completed
+     * Penjual: approve/cancel.
+     * Pembeli: cancel/complete.
      */
     public function orderUpdate(): void
     {
@@ -241,19 +256,11 @@ class OrdersController
             ['options' => ['min_range' => 1]]
         );
 
-        $action = strtolower(
-            trim((string) ($_POST['action'] ?? ''))
-        );
-
-        $allowedActions = [
-            'approve',
-            'cancel',
-            'complete'
-        ];
+        $action = strtolower(trim((string) ($_POST['action'] ?? '')));
 
         if (
             !$orderId ||
-            !in_array($action, $allowedActions, true)
+            !in_array($action, ['approve', 'cancel', 'complete'], true)
         ) {
             $_SESSION['error'] = 'Data perubahan pesanan tidak valid.';
 
@@ -264,22 +271,15 @@ class OrdersController
         try {
             $this->db->beginTransaction();
 
-            // Mengunci data pesanan selama proses perubahan.
             $stmt = $this->db->prepare("
-                SELECT
-                    order_id,
-                    buyer_id,
-                    seller_id,
-                    order_status
+                SELECT order_id, buyer_id, seller_id, order_status
                 FROM orders
                 WHERE order_id = :order_id
                 LIMIT 1
                 FOR UPDATE
             ");
 
-            $stmt->execute([
-                'order_id' => (int) $orderId
-            ]);
+            $stmt->execute(['order_id' => (int) $orderId]);
 
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -299,25 +299,16 @@ class OrdersController
             $currentStatus = $order['order_status'];
             $newStatus = '';
 
-            // Penjual menyetujui pesanan.
             if ($action === 'approve') {
-                if (!$isSeller) {
+                if (!$isSeller || $currentStatus !== 'pending') {
                     throw new RuntimeException(
-                        'Hanya penjual yang dapat menyetujui pesanan.'
-                    );
-                }
-
-                if ($currentStatus !== 'pending') {
-                    throw new RuntimeException(
-                        'Hanya pesanan pending yang dapat disetujui.'
+                        'Hanya penjual yang dapat menyetujui pesanan pending.'
                     );
                 }
 
                 $newStatus = 'approved';
-            }
 
-            // Pembeli atau penjual membatalkan pesanan.
-            elseif ($action === 'cancel') {
+            } elseif ($action === 'cancel') {
                 if ($currentStatus !== 'pending') {
                     throw new RuntimeException(
                         'Hanya pesanan pending yang dapat dibatalkan.'
@@ -325,37 +316,27 @@ class OrdersController
                 }
 
                 $newStatus = 'cancelled';
-            }
 
-            // Pembeli menyelesaikan pesanan.
-            elseif ($action === 'complete') {
-                if (!$isBuyer) {
+            } elseif ($action === 'complete') {
+                if (!$isBuyer || $currentStatus !== 'approved') {
                     throw new RuntimeException(
-                        'Hanya pembeli yang dapat menyelesaikan pesanan.'
-                    );
-                }
-
-                if ($currentStatus !== 'approved') {
-                    throw new RuntimeException(
-                        'Pesanan harus disetujui penjual sebelum diselesaikan.'
+                        'Hanya pembeli yang dapat menyelesaikan pesanan approved.'
                     );
                 }
 
                 $newStatus = 'completed';
             }
 
-            // Perbarui status sesuai struktur tabel orders.
             if ($newStatus === 'completed') {
                 $update = $this->db->prepare("
                     UPDATE orders
-                    SET order_status = :new_status,
+                    SET order_status = 'completed',
                         completed_at = NOW()
                     WHERE order_id = :order_id
                       AND order_status = 'approved'
                 ");
 
                 $update->execute([
-                    'new_status' => $newStatus,
                     'order_id' => (int) $orderId
                 ]);
 
@@ -380,33 +361,24 @@ class OrdersController
                 );
             }
 
-            // Kembalikan produk menjadi tersedia ketika pesanan dibatalkan.
+            /**
+             * Prompt AI:
+             * Pulihkan semua produk pada order_items ketika pesanan
+             * dibatalkan, bukan hanya produk pertama.
+             */
             if ($newStatus === 'cancelled') {
-                $productQuery = $this->db->prepare("
-                    SELECT product_id
-                    FROM order_items
-                    WHERE order_id = :order_id
-                    LIMIT 1
+                $restoreProducts = $this->db->prepare("
+                    UPDATE products p
+                    INNER JOIN order_items oi
+                        ON oi.product_id = p.product_id
+                    SET p.product_status = 'available'
+                    WHERE oi.order_id = :order_id
+                      AND p.product_status = 'sold'
                 ");
 
-                $productQuery->execute([
+                $restoreProducts->execute([
                     'order_id' => (int) $orderId
                 ]);
-
-                $productId = $productQuery->fetchColumn();
-
-                if ($productId) {
-                    $restoreProduct = $this->db->prepare("
-                        UPDATE products
-                        SET product_status = 'available'
-                        WHERE product_id = :product_id
-                          AND product_status = 'sold'
-                    ");
-
-                    $restoreProduct->execute([
-                        'product_id' => (int) $productId
-                    ]);
-                }
             }
 
             $this->db->commit();
@@ -435,7 +407,8 @@ class OrdersController
                 'SecondMove orderUpdate error: ' . $e->getMessage()
             );
 
-            $_SESSION['error'] = 'Terjadi kesalahan sistem saat memperbarui pesanan.';
+            $_SESSION['error'] =
+                'Terjadi kesalahan sistem saat memperbarui pesanan.';
         }
 
         header(

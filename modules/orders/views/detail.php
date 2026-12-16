@@ -4,11 +4,9 @@
  * SECONDMOVE - DETAIL PESANAN
  *
  * Prompt AI:
- * Buat halaman detail pesanan berdasarkan data OrderModel yang sudah tersedia.
- * Tampilkan detail produk, total transaksi, informasi pembeli dan penjual,
- * lokasi COD, peta Universitas Merdeka Malang, serta tombol WhatsApp.
- * Jangan menambahkan invoice, status pesanan, tombol perubahan status,
- * atau mekanisme CSRF yang belum tersedia pada sistem.
+ * Perbarui halaman detail pesanan agar mendukung banyak produk
+ * dalam satu transaksi. Pertahankan desain, informasi pengguna,
+ * lokasi COD, peta, dan WhatsApp yang sudah tersedia.
  */
 
 if (!isset($order) || !is_array($order)) {
@@ -34,11 +32,6 @@ $otherName = $isBuyer ? $sellerName : $buyerName;
 $otherPhone = $isBuyer ? $sellerPhone : $buyerPhone;
 $otherRole = $isBuyer ? 'Penjual' : 'Pembeli';
 
-$productName = (string) ($order['product_name'] ?? 'Produk');
-$productDescription = (string) ($order['description'] ?? '');
-$categoryName = (string) ($order['category_name'] ?? 'Produk');
-$condition = (string) ($order['item_condition'] ?? 'good');
-
 $conditionLabels = [
     'new' => 'Baru',
     'like_new' => 'Seperti Baru',
@@ -46,11 +39,68 @@ $conditionLabels = [
     'fair' => 'Ada Minus',
 ];
 
-$conditionLabel = $conditionLabels[$condition] ?? 'Baik';
+/**
+ * Prompt AI:
+ * Gunakan seluruh item dari OrderModel.
+ * Jika data lama belum memiliki array items, gunakan
+ * data produk tunggal sebagai fallback.
+ */
+$items = isset($order['items']) && is_array($order['items'])
+    ? $order['items']
+    : [];
 
-$quantity = max(1, (int) ($order['quantity'] ?? 1));
-$unitPrice = (float) ($order['unit_price'] ?? 0);
-$total = $unitPrice * $quantity;
+if (!$items) {
+    $items = [[
+        'product_id' => $order['product_id'] ?? 0,
+        'product_name' => $order['product_name'] ?? 'Produk',
+        'description' => $order['description'] ?? '',
+        'category_name' => $order['category_name'] ?? 'Produk',
+        'item_condition' => $order['item_condition'] ?? 'good',
+        'quantity' => $order['quantity'] ?? 1,
+        'unit_price' => $order['unit_price'] ?? 0,
+        'main_image' => $order['main_image'] ?? '',
+    ]];
+}
+
+$total = 0;
+
+foreach ($items as &$item) {
+    $item['quantity'] = max(1, (int) ($item['quantity'] ?? 1));
+    $item['unit_price'] = (float) ($item['unit_price'] ?? 0);
+    $item['subtotal'] = $item['quantity'] * $item['unit_price'];
+
+    $total += $item['subtotal'];
+
+    $imagePath = trim((string) ($item['main_image'] ?? ''));
+    $item['image_url'] = '';
+
+    if ($imagePath !== '') {
+        if (preg_match('~^https?://~i', $imagePath)) {
+            $item['image_url'] = $imagePath;
+        } else {
+            $imagePath = ltrim(str_replace('\\', '/', $imagePath), '/');
+
+            if (strpos($imagePath, 'public/') === 0) {
+                $imagePath = substr($imagePath, 7);
+            }
+
+            if (strpos($imagePath, 'assets/') === 0) {
+                $item['image_url'] = url($imagePath);
+            } elseif (strpos($imagePath, 'uploads/') === 0) {
+                $item['image_url'] = url('assets/' . $imagePath);
+            } else {
+                $item['image_url'] = url('assets/uploads/' . $imagePath);
+            }
+        }
+    }
+
+    $item['condition_label'] = $conditionLabels[
+        $item['item_condition'] ?? 'good'
+    ] ?? 'Baik';
+}
+unset($item);
+
+$itemCount = count($items);
 
 $orderDate = !empty($order['ordered_at'])
     ? date('d M Y, H:i', strtotime($order['ordered_at'])) . ' WIB'
@@ -62,44 +112,24 @@ if ($codLocation === '') {
     $codLocation = 'Titik COD kampus - sepakati dengan penjual';
 }
 
-/*
- * Menyiapkan gambar produk.
- */
-$imagePath = trim((string) ($order['main_image'] ?? ''));
-$imageUrl = '';
-
-if ($imagePath !== '') {
-    if (preg_match('~^https?://~i', $imagePath)) {
-        $imageUrl = $imagePath;
-    } else {
-        $imagePath = ltrim(str_replace('\\', '/', $imagePath), '/');
-
-        if (strpos($imagePath, 'public/') === 0) {
-            $imagePath = substr($imagePath, 7);
-        }
-
-        if (strpos($imagePath, 'assets/') === 0) {
-            $imageUrl = url($imagePath);
-        } elseif (strpos($imagePath, 'uploads/') === 0) {
-            $imageUrl = url('assets/' . $imagePath);
-        } else {
-            $imageUrl = url('assets/uploads/' . $imagePath);
-        }
-    }
-}
-
-/*
- * Menyiapkan nomor WhatsApp.
- */
 $phoneDigits = preg_replace('/\D+/', '', $otherPhone);
 
 if ($phoneDigits !== '' && substr($phoneDigits, 0, 1) === '0') {
     $phoneDigits = '62' . substr($phoneDigits, 1);
 }
 
+$productNames = implode(
+    ', ',
+    array_map(
+        static fn(array $item): string =>
+            (string) ($item['product_name'] ?? 'Produk'),
+        $items
+    )
+);
+
 $message = 'Halo ' . $otherName .
-    ', saya ingin menghubungi Anda mengenai produk ' .
-    $productName . ' di SecondMove. Mari kita sepakati lokasi COD.';
+    ', saya ingin menghubungi Anda mengenai pesanan ' .
+    $productNames . ' di SecondMove. Mari kita sepakati lokasi COD.';
 
 $waUrl = $phoneDigits !== ''
     ? 'https://wa.me/' . $phoneDigits . '?text=' . rawurlencode($message)
@@ -212,6 +242,12 @@ $mapUrl = 'https://www.google.com/maps?q=' .
             display: flex;
             gap: 17px;
             align-items: flex-start;
+        }
+
+        .product + .product {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--line);
         }
 
         .product-image {
@@ -463,53 +499,66 @@ $mapUrl = 'https://www.google.com/maps?q=' .
         <div>
 
             <section class="panel">
-                <h2 class="panel-title">Informasi Produk</h2>
+                <h2 class="panel-title">
+                    Informasi Produk (<?= $itemCount ?>)
+                </h2>
 
-                <div class="product">
+                <?php foreach ($items as $item): ?>
 
-                    <?php if ($imageUrl !== ''): ?>
-                        <img
-                            class="product-image"
-                            src="<?= e($imageUrl) ?>"
-                            alt="<?= e($productName) ?>"
-                            onerror="this.style.display='none';"
-                        >
-                    <?php else: ?>
-                        <div class="product-image-empty">
-                            Foto tidak tersedia
-                        </div>
-                    <?php endif; ?>
+                    <div class="product">
 
-                    <div class="product-info">
-
-                        <div class="product-tags">
-                            <span class="product-tag">
-                                <?= e($conditionLabel) ?>
-                            </span>
-
-                            <span class="product-tag">
-                                <?= e($categoryName) ?>
-                            </span>
-                        </div>
-
-                        <h3><?= e($productName) ?></h3>
-
-                        <?php if ($productDescription !== ''): ?>
-                            <p class="product-description">
-                                <?= e($productDescription) ?>
-                            </p>
+                        <?php if ($item['image_url'] !== ''): ?>
+                            <img
+                                class="product-image"
+                                src="<?= e($item['image_url']) ?>"
+                                alt="<?= e($item['product_name'] ?? 'Produk') ?>"
+                                onerror="this.style.display='none';"
+                            >
+                        <?php else: ?>
+                            <div class="product-image-empty">
+                                Foto tidak tersedia
+                            </div>
                         <?php endif; ?>
 
-                        <div class="product-price">
-                            <?= e($money($unitPrice)) ?>
-                        </div>
+                        <div class="product-info">
 
-                        <div class="product-quantity">
-                            Jumlah: <?= $quantity ?> barang
-                        </div>
+                            <div class="product-tags">
+                                <span class="product-tag">
+                                    <?= e($item['condition_label']) ?>
+                                </span>
 
+                                <span class="product-tag">
+                                    <?= e($item['category_name'] ?? 'Produk') ?>
+                                </span>
+                            </div>
+
+                            <h3>
+                                <?= e($item['product_name'] ?? 'Produk') ?>
+                            </h3>
+
+                            <?php if (!empty($item['description'])): ?>
+                                <p class="product-description">
+                                    <?= e($item['description']) ?>
+                                </p>
+                            <?php endif; ?>
+
+                            <div class="product-price">
+                                <?= e($money($item['unit_price'])) ?>
+                            </div>
+
+                            <div class="product-quantity">
+                                Jumlah: <?= (int) $item['quantity'] ?> barang
+                            </div>
+
+                            <div class="product-quantity">
+                                Subtotal: <?= e($money($item['subtotal'])) ?>
+                            </div>
+
+                        </div>
                     </div>
-                </div>
+
+                <?php endforeach; ?>
+
             </section>
 
             <section class="panel">
@@ -523,16 +572,16 @@ $mapUrl = 'https://www.google.com/maps?q=' .
                 </div>
 
                 <div class="transaction-row">
-                    <span class="transaction-label">Harga satuan</span>
+                    <span class="transaction-label">Jumlah jenis produk</span>
                     <span class="transaction-value">
-                        <?= e($money($unitPrice)) ?>
+                        <?= $itemCount ?> produk
                     </span>
                 </div>
 
                 <div class="transaction-row">
-                    <span class="transaction-label">Jumlah produk</span>
+                    <span class="transaction-label">Total barang</span>
                     <span class="transaction-value">
-                        <?= $quantity ?> barang
+                        <?= array_sum(array_column($items, 'quantity')) ?> barang
                     </span>
                 </div>
 
@@ -602,7 +651,9 @@ $mapUrl = 'https://www.google.com/maps?q=' .
             </section>
 
             <section class="panel">
-                <h2 class="panel-title">Hubungi <?= e($otherRole) ?></h2>
+                <h2 class="panel-title">
+                    Hubungi <?= e($otherRole) ?>
+                </h2>
 
                 <div class="person-item">
                     <div class="person-avatar">
