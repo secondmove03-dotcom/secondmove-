@@ -1,59 +1,50 @@
-# TEST CASE — AUTHENTICATION & USERS
+# Regression Test Report — Brigita
 
 **Project:** SecondMove  
-**Tester:** Brigita  
 **Module:** Authentication & Users  
-**Branch:** `feature/tugas-10-brigita-auth-testing`
+**Branch:** `feature/tugas-10-brigita-auth-testing`  
+**Tester:** Brigita
 
-## A. Login
+---
 
-| ID | Skenario | Langkah Pengujian | Hasil yang Diharapkan | Jenis |
+## 1. Tujuan Pengujian
+
+Regression testing dilakukan untuk memastikan bahwa perbaikan pada modul Authentication & Users, khususnya perbaikan proses logout menggunakan validasi CSRF, tidak menyebabkan kerusakan pada fitur autentikasi dan pengelolaan session yang sebelumnya sudah berjalan.
+
+## 2. Hasil Regression Testing
+
+| ID | Skenario Pengujian | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| AUTH-01 | Login dengan kredensial benar | Masukkan email dan password terdaftar, lalu klik Login. | Berhasil masuk ke Beranda. | Normal |
-| AUTH-02 | Login dengan password salah | Masukkan email benar dan password salah. | Login ditolak. | Negatif |
-| AUTH-03 | Login dengan email tidak terdaftar | Masukkan email yang belum terdaftar. | Login ditolak. | Negatif |
-| AUTH-04 | Login dengan kolom kosong | Kosongkan email dan password. | Validasi kolom wajib muncul. | Negatif |
-| AUTH-05 | Login dengan format email salah | Masukkan email tidak valid. | Validasi format email muncul. | Negatif |
-| AUTH-06 | Login dengan variasi huruf email | Masukkan email dengan variasi huruf besar/kecil. | Sistem memproses sesuai aturan aplikasi. | Boundary |
+| REG-01 | Login pengguna | Pengguna berhasil login dan diarahkan ke halaman Beranda. | Login pengguna berhasil dan halaman Beranda ditampilkan. | PASS |
+| REG-02 | Login admin | Admin berhasil login dan diarahkan ke Dashboard Admin. | Login admin berhasil dan Dashboard Admin ditampilkan. | PASS |
+| REG-03 | Pembatasan akses berdasarkan role | Pengguna biasa tidak dapat mengakses halaman khusus admin. | Akses pengguna biasa ke Dashboard Admin ditolak. | PASS |
+| REG-04 | Akses profil pengguna | Pengguna yang sudah login dapat membuka halaman Profil dan melihat datanya. | Halaman Profil berhasil dibuka dan data pengguna ditampilkan. | PASS |
+| REG-05 | Logout pengguna | Session pengguna dihancurkan setelah logout. | Logout berhasil dan pengguna tidak dapat mengakses kembali halaman yang memerlukan login tanpa login ulang. | PASS |
+| REG-06 | Logout admin | Session admin dihancurkan setelah logout. | Logout admin berhasil dan Dashboard Admin tidak dapat diakses kembali tanpa login ulang. | PASS |
+| REG-07 | Session setelah logout | Pengguna yang sudah logout tidak dapat mengakses halaman Profil. | Akses halaman Profil ditolak setelah pengguna logout. | PASS |
+| REG-08 | Validasi CSRF pada logout | Permintaan logout dengan token CSRF tidak valid ditolak dan session tetap aktif. | Permintaan logout ditolak dan session pengguna tetap aktif. | PASS |
 
-## B. Registrasi
+## 3. Rekapitulasi Hasil
 
-| ID | Skenario | Langkah Pengujian | Hasil yang Diharapkan | Jenis |
-|---|---|---|---|---|
-| AUTH-07 | Registrasi dengan data valid | Isi semua kolom menggunakan data valid. | Akun berhasil dibuat. | Normal |
-| AUTH-08 | Registrasi dengan email duplikat | Gunakan email yang sudah terdaftar. | Registrasi ditolak. | Negatif |
-| AUTH-09 | Registrasi dengan email tidak valid | Masukkan email dengan format salah. | Validasi email muncul. | Negatif |
-| AUTH-10 | Registrasi dengan password kosong | Kosongkan password. | Registrasi ditolak. | Negatif |
-| AUTH-11 | Password di bawah batas minimum | Masukkan password lebih pendek dari batas minimum. | Validasi panjang password muncul. | Boundary |
-| AUTH-12 | Password tepat pada batas minimum | Masukkan password sesuai batas minimum. | Sistem menerima jika ketentuan lain terpenuhi. | Boundary |
-| AUTH-13 | Konfirmasi password berbeda | Masukkan password dan konfirmasi berbeda. | Registrasi ditolak. | Negatif |
-| AUTH-14 | Nama pengguna kosong | Kosongkan kolom nama. | Validasi nama wajib muncul. | Negatif |
-| AUTH-15 | Registrasi dengan data lengkap | Isi seluruh kolom dengan data valid dan email baru. | Akun berhasil dibuat. | Normal |
+| Keterangan | Jumlah |
+|---|---:|
+| Total skenario pengujian | 8 |
+| PASS | 8 |
+| FAIL | 0 |
+| PENDING | 0 |
 
-## C. Login dan Hak Akses Admin
+**Persentase keberhasilan:**
 
-| ID | Skenario | Langkah Pengujian | Hasil yang Diharapkan | Jenis |
-|---|---|---|---|---|
-| AUTH-16 | Login admin dengan kredensial benar | Masukkan kredensial admin yang valid. | Masuk ke Dashboard Admin. | Normal |
-| AUTH-17 | Login admin dengan password salah | Masukkan password admin yang salah. | Login ditolak. | Negatif |
-| AUTH-18 | Pengguna biasa mengakses halaman admin | Login sebagai pengguna, lalu akses URL admin. | Akses ditolak atau dialihkan. | Keamanan |
-| AUTH-19 | Mengakses profil tanpa login | Logout lalu buka URL profil. | Sistem meminta login. | Keamanan |
-| AUTH-20 | Mengakses halaman setelah session berakhir | Biarkan session berakhir lalu akses halaman terlindungi. | Sistem meminta login kembali. | Keamanan |
+100% (8 dari 8 skenario berhasil).
 
-## D. Logout dan Keamanan CSRF
+## 4. Kesimpulan
 
-| ID | Skenario | Langkah Pengujian | Hasil yang Diharapkan | Jenis |
-|---|---|---|---|---|
-| AUTH-21 | Logout pengguna | Login sebagai pengguna, klik Logout, lalu konfirmasi. | Session pengguna berakhir. | Regression |
-| AUTH-22 | Logout admin | Login sebagai admin, klik Logout, lalu konfirmasi. | Session admin berakhir. | Regression |
-| AUTH-23 | Logout melalui GET | Akses URL logout menggunakan GET. | Session tidak langsung dihancurkan. | Keamanan |
-| AUTH-24 | POST logout tanpa token CSRF | Kirim POST logout tanpa token. | Permintaan ditolak. | Keamanan |
-| AUTH-25 | POST logout dengan token CSRF tidak valid | Kirim POST logout dengan token salah. | Permintaan ditolak dan session tetap aktif. | Keamanan |
+Berdasarkan hasil pengujian, seluruh 8 skenario regression testing pada modul Authentication & Users berhasil dijalankan sesuai hasil yang diharapkan.
 
-## Catatan Pengujian
+Fitur login pengguna, login admin, pembatasan akses berdasarkan role, akses profil, logout pengguna, logout admin, pengelolaan session, dan validasi CSRF tetap berjalan dengan baik setelah perbaikan BUG-001.
 
-- Total test case: 25.
-- Hasil aktual dicatat dalam `brigita-test-results.md`.
-- Status Pass atau Fail ditentukan setelah pengujian.
-- Screenshot disimpan di `docs/screenshots/`.
-- Skenario yang tidak sesuai implementasi dicatat sebagai temuan dan tidak dianggap lulus secara otomatis.
+Dengan demikian, hasil regression testing untuk modul Authentication & Users dinyatakan **PASS**.
+
+## 5. Status Akhir
+
+**PASS — 8/8 skenario regression testing berhasil.**
