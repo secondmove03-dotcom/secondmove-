@@ -1,0 +1,575 @@
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+}
+
+body {
+    margin: 0;
+    background: #fde9e6;
+    color: #292929;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+/* =========================
+   NAVBAR
+========================= */
+
+.sm-header {
+    width: 100%;
+    height: 53px;
+    background: #fff;
+    border-bottom: 1px solid #f0d9d4;
+}
+
+.sm-header-inner {
+    width: 100%;
+    max-width: 1500px;
+    height: 53px;
+    margin: auto;
+    padding: 0 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.sm-logo {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.sm-logo img {
+    display: block;
+    width: 125px;
+    max-height: 35px;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.sm-logo-fallback {
+    display: none;
+    color: #c9412b;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.sm-nav {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.sm-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 12px;
+    border-radius: 20px;
+    color: #51413d;
+    text-decoration: none;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.sm-nav a:hover,
+.sm-nav a.active {
+    background: #cf472e;
+    color: #fff;
+}
+
+.sm-account {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+}
+
+.sm-user-name {
+    color: #51413d;
+    font-size: 11px;
+}
+
+.sm-account-link,
+.sm-account-button {
+    padding: 7px 13px;
+    border: 1px solid #f0d9d4;
+    border-radius: 22px;
+    color: #51413d;
+    text-decoration: none;
+    font-size: 11px;
+}
+
+/* =========================
+   CONTAINER BERANDA
+========================= */
+
+.sm-home {
+    width: 100%;
+    min-height: calc(100vh - 53px);
+    padding: 10px 0 12px;
+}
+
+.sm-home-inner {
+    width: calc(100% - 106px);
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 26px;
+    border-radius: 20px;
+    background: #fff;
+}
+
+/* =========================
+   PENCARIAN
+========================= */
+
+.sm-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    height: 34px;
+    padding: 4px 10px;
+    margin-bottom: 16px;
+    border: 1px solid #eee3e1;
+    border-radius: 12px;
+    background: #f8f4f3;
+}
+
+.sm-search-icon {
+    color: #765b55;
+    font-size: 17px;
+}
+
+.sm-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #333;
+    font-size: 10px;
+}
+
+.sm-search input::placeholder {
+    color: #978985;
+}
+
+.sm-filter-button {
+    height: 24px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #cf472e;
+    color: #fff;
+    font-size: 9px;
+    cursor: pointer;
+}
+
+/* =========================
+   BANNER
+========================= */
+
+.sm-home-banner {
+    display: grid;
+    grid-template-columns: 1.3fr 0.8fr;
+    align-items: center;
+    gap: 25px;
+    min-height: 206px;
+    padding: 24px 27px;
+    margin-bottom: 15px;
+    overflow: hidden;
+    border-radius: 13px;
+    background: linear-gradient(110deg, #d64b32, #a92e19);
+    box-shadow: 0 7px 14px rgba(135, 48, 30, 0.16);
+}
+
+.sm-banner-content {
+    color: #fff;
+}
+
+.sm-banner-label {
+    display: inline-block;
+    padding: 5px 11px;
+    margin-bottom: 9px;
+    border-radius: 20px;
+    background: rgba(255,255,255,.22);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.sm-banner-content h1 {
+    max-width: 420px;
+    margin: 0 0 7px;
+    color: #fff;
+    font-size: clamp(18px, 2.1vw, 24px);
+    line-height: 1.25;
+    font-weight: 750;
+}
+
+.sm-banner-content p {
+    max-width: 420px;
+    margin: 0 0 14px;
+    color: #fff1ed;
+    font-size: 9px;
+    line-height: 1.55;
+}
+
+.sm-banner-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 100px;
+    padding: 8px 15px;
+    border-radius: 25px;
+    background: #fff;
+    color: #c93f28;
+    font-size: 10px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.sm-banner-button:hover {
+    background: #fff3ef;
+}
+
+.sm-banner-image {
+    width: 100%;
+    height: 140px;
+    overflow: hidden;
+    border: 4px solid rgba(255,255,255,.22);
+    border-radius: 11px;
+    background: #f2d1bc;
+}
+
+.sm-banner-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sm-banner-image-fallback {
+    background: linear-gradient(135deg, #f4d9c7, #e9bda3);
+}
+
+/* =========================
+   KATEGORI
+========================= */
+
+.sm-category-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 15px 0 23px;
+}
+
+.sm-category-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 25px;
+    padding: 6px 15px;
+    border-radius: 25px;
+    background: #f4e0dd;
+    color: #55423e;
+    font-size: 9px;
+    text-decoration: none;
+}
+
+.sm-category-pill:hover {
+    background: #edc9c2;
+}
+
+.sm-category-pill.active {
+    background: #cf472e;
+    color: #fff;
+}
+
+/* =========================
+   JUDUL PRODUK
+========================= */
+
+.sm-product-section {
+    margin-top: 5px;
+}
+
+.sm-product-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+}
+
+.sm-product-heading h2 {
+    margin: 0 0 5px;
+    color: #292929;
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.sm-product-heading p {
+    margin: 0;
+    color: #9a817b;
+    font-size: 9px;
+}
+
+.sm-product-count {
+    color: #9a817b;
+    font-size: 9px;
+}
+
+/* =========================
+   KARTU PRODUK
+========================= */
+
+.sm-product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 11px;
+}
+
+.sm-product-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #f0e9e7;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 9px rgba(50, 30, 20, .05);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.sm-product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 15px rgba(50, 30, 20, .10);
+}
+
+.sm-product-photo {
+    position: relative;
+    width: 100%;
+    height: 125px;
+    overflow: hidden;
+    background: #f3eeec;
+}
+
+.sm-product-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sm-product-photo-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: #f3eeec;
+    color: #a18c86;
+    font-size: 10px;
+}
+
+.sm-product-condition {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    padding: 5px 8px;
+    border-radius: 20px;
+    background: rgba(255,255,255,.95);
+    color: #51413c;
+    font-size: 8px;
+    font-weight: 600;
+}
+
+.sm-product-information {
+    padding: 9px;
+}
+
+.sm-product-location {
+    display: block;
+    margin-bottom: 5px;
+    color: #b44a35;
+    font-size: 8px;
+}
+
+.sm-product-information h3 {
+    display: -webkit-box;
+    min-height: 27px;
+    margin: 0 0 5px;
+    overflow: hidden;
+    color: #292929;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.35;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.sm-product-category {
+    display: block;
+    margin-bottom: 7px;
+    color: #93817c;
+    font-size: 8px;
+}
+
+.sm-product-price {
+    margin-bottom: 5px;
+    color: #cf432c;
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.sm-product-seller {
+    margin: 0;
+    color: #8c7a75;
+    font-size: 8px;
+}
+
+/* =========================
+   ALERT DAN EMPTY STATE
+========================= */
+
+.sm-catalog-alert {
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 9px;
+    background: #f5e7e3;
+    color: #963b29;
+    font-size: 10px;
+}
+
+.sm-empty-products {
+    padding: 35px 15px;
+    border: 1px dashed #e5c9c2;
+    border-radius: 12px;
+    background: #fffafa;
+    text-align: center;
+}
+
+.sm-empty-products h3 {
+    margin: 0 0 7px;
+    color: #493832;
+    font-size: 14px;
+}
+
+.sm-empty-products p {
+    margin: 0;
+    color: #95817b;
+    font-size: 10px;
+}
+
+/* =========================
+   FOOTER
+========================= */
+
+.sm-home-bottom,
+.sm-site-footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 13px;
+    margin-top: 22px;
+    border-top: 1px solid #f0e9e7;
+    color: #907d77;
+    font-size: 8px;
+}
+
+.sm-home-bottom b,
+.sm-site-footer-inner b {
+    color: #1596a5;
+}
+
+.sm-site-footer {
+    display: none;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width: 700px) {
+    .sm-header-inner {
+        padding: 0 10px;
+        gap: 5px;
+    }
+
+    .sm-logo img {
+        width: 100px;
+    }
+
+    .sm-nav {
+        gap: 2px;
+    }
+
+    .sm-nav a {
+        padding: 6px;
+        font-size: 9px;
+    }
+
+    .sm-account {
+        gap: 4px;
+    }
+
+    .sm-user-name {
+        font-size: 9px;
+    }
+
+    .sm-account-link,
+    .sm-account-button {
+        padding: 6px 8px;
+        font-size: 9px;
+    }
+
+    .sm-home-inner {
+        width: calc(100% - 24px);
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .sm-home-banner {
+        grid-template-columns: 1fr .8fr;
+        gap: 10px;
+        min-height: 170px;
+        padding: 16px;
+    }
+
+    .sm-banner-image {
+        height: 110px;
+    }
+
+    .sm-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 420px) {
+    .sm-nav a {
+        font-size: 8px;
+        padding: 5px;
+    }
+
+    .sm-logo img {
+        width: 85px;
+    }
+
+    .sm-home-banner {
+        grid-template-columns: 1fr;
+    }
+
+    .sm-banner-image {
+        height: 140px;
+    }
+
+    .sm-product-photo {
+        height: 115px;
+    }
+}
