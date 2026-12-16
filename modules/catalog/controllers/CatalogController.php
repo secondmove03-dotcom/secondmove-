@@ -1,7 +1,10 @@
 
 <?php
-
-
+/**
+ * Prompt AI:
+ * Tambahkan fitur detail produk SecondMove menggunakan ProductModel
+ * tanpa mengubah fungsi katalog, pencarian, CRUD, dan upload gambar.
+ */
 
 require_once __DIR__ . '/../models/ProductModel.php';
 
@@ -71,6 +74,30 @@ class CatalogController
         $flash = get_flash();
 
         require __DIR__ . '/../views/catalog.php';
+    }
+
+    /**
+     * Prompt AI:
+     * Menampilkan detail produk berdasarkan ID.
+     * Data diambil melalui ProductModel::find().
+     */
+    public function detail(): void
+    {
+        $productId = $this->getProductId();
+
+        $product = $this->products->find($productId);
+
+        if (
+            !$product
+            || ($product['product_status'] ?? '') !== 'available'
+        ) {
+            http_response_code(404);
+            exit('Produk tidak ditemukan atau sudah tidak tersedia.');
+        }
+
+        $flash = get_flash();
+
+        require __DIR__ . '/../views/product-detail.php';
     }
 
     /**

@@ -9,6 +9,15 @@
  * tetap berjalan, ChatController dimuat secara opsional karena modul
  * Chat belum dibuat, Dashboard Admin terhubung dengan AdminController,
  * dan seluruh halaman admin dilindungi pemeriksaan hak akses.
+ *
+ * Prompt AI:
+ * Perkuat pemeriksaan autentikasi SecondMove dengan memvalidasi
+ * user_id, role, dan account_status pada session sebelum pengguna
+ * atau admin mengakses halaman yang dilindungi.
+ *
+ * Prompt AI:
+ * Integrasikan halaman detail produk melalui CatalogController
+ * tanpa mengubah routing modul SecondMove lainnya.
  */
 
 // ==================================================
@@ -71,11 +80,19 @@ if (class_exists('ChatController')) {
 // 4. AUTHENTICATION GUARDS
 // ==================================================
 
+// Prompt AI:
+// Perkuat pemeriksaan autentikasi SecondMove dengan memvalidasi
+// user_id, role, dan account_status pada session sebelum pengguna
+// atau admin mengakses halaman yang dilindungi.
+
 $requireUser = static function (): void {
+    $sessionUser = $_SESSION['user'] ?? null;
+
     if (
-        empty($_SESSION['user']) ||
-        !is_array($_SESSION['user']) ||
-        ($_SESSION['user']['role'] ?? '') !== 'user'
+        !is_array($sessionUser) ||
+        empty($sessionUser['user_id']) ||
+        ($sessionUser['role'] ?? '') !== 'user' ||
+        ($sessionUser['account_status'] ?? '') !== 'active'
     ) {
         header('Location: ' . url('index.php?page=login'), true, 303);
         exit;
@@ -83,10 +100,13 @@ $requireUser = static function (): void {
 };
 
 $requireAdmin = static function (): void {
+    $sessionUser = $_SESSION['user'] ?? null;
+
     if (
-        empty($_SESSION['user']) ||
-        !is_array($_SESSION['user']) ||
-        ($_SESSION['user']['role'] ?? '') !== 'admin'
+        !is_array($sessionUser) ||
+        empty($sessionUser['user_id']) ||
+        ($sessionUser['role'] ?? '') !== 'admin' ||
+        ($sessionUser['account_status'] ?? '') !== 'active'
     ) {
         header('Location: ' . url('index.php?page=admin-login'), true, 303);
         exit;
@@ -254,7 +274,10 @@ switch ($page) {
 
         $requireUser();
 
-        $screenController->productDetail();
+        // Prompt AI:
+        // Gunakan CatalogController untuk mengambil dan
+        // menampilkan detail produk dari ProductModel.
+        $catalogController->detail();
 
         break;
 
